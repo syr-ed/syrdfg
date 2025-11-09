@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>冬天提醒</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "微软雅黑", sans-serif;
+    }
+    body {
+      background-color: #fdfdfd;
+      padding: 20px;
+    }
+    /* 顶部标题+作者 */
+    .title-area {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .title {
+      font-size: 22px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    .author {
+      font-size: 14px;
+      color: #666;
+    }
+    /* 开始按钮容器 */
+    .start-container {
+      text-align: center;
+      margin: 50px 0;
+    }
+    .start-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      background-color: #FFD1DC;
+      color: #333;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(255,160,180,0.3);
+    }
+    /* 提示卡片容器 */
+    .tips-container {
+      position: relative;
+      width: 100%;
+      height: 600px;
+      overflow: hidden;
+      display: none; /* 初始隐藏，点击开始后显示 */
+    }
+    /* 马卡龙风格卡片 */
+    .tip-card {
+      position: absolute;
+      padding: 14px 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      font-size: 16px;
+      color: #333;
+      animation: popIn 0.4s ease-out;
+    }
+    /* 提示标签（爱心标） */
+    .tip-tag {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      background-color: #FF6B81;
+      color: white;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+    }
+    .tip-tag::before {
+      content: "💖";
+      margin-right: 4px;
+    }
+    /* 卡片弹出动画 */
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.7) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    /* 底部控制栏 */
+    .control-bar {
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      display: none; /* 初始隐藏 */
+    }
+    .control-btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 8px;
+      background-color: #f0f0f0;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .control-btn.close {
+      background-color: #FF6B81;
+      color: white;
+    }
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 标题+作者 -->
+  <div class="title-area">
+    <div class="title">朋友专属·锅盖头温馨提示 ❄️</div>
+    <div class="author">作者：锅盖头</div>
+  </div>
+
+  <!-- 开始接受按钮 -->
+  <div class="start-container" id="startContainer">
+    <button class="start-btn" id="startBtn">点击开始接受提示</button>
+  </div>
+
+  <!-- 提示卡片容器 -->
+  <div class="tips-container" id="tipsContainer"></div>
+
+  <!-- 底部控制栏 -->
+  <div class="control-bar" id="controlBar">
+    <button class="control-btn close" id="closeBtn">× 清空提示</button>
+    <div class="speed-control">
+      <button class="control-btn" id="pauseBtn">⏸️ 暂停</button>
+      <span>1.6x（活泼节奏）</span>
+    </div>
+  </div>
+
+  <script>
+    // 问候+关心+注意类文案
+    const messages = [
+      // 问候类
+      "好久不见！最近忙啥好玩的啦~",
+      "刚刷到你动态！那顿饭看起来超香！",
+      "今天周几来着？咱们多久没约啦~",
+      "嘿！突然想起你啦，最近咋样~",
+      // 关心类
+      "降温超猛！出门记得裹成小面包哦~",
+      "别总喝冰的啦，来杯热奶茶暖暖胃~",
+      "最近熬夜没？早点睡皮肤会变超好！",
+      "背包别单肩背太久，换边背不容易酸~",
+      // 注意类
+      "长时间看手机记得眨眨眼，保护眼睛~",
+      "久坐要起来走两步，不然腰会抗议的~",
+      "外卖别总点重口的，偶尔吃点清淡的呀~",
+      "耳机音量别开太大，耳朵会偷偷委屈的~",
+      // 混合类
+      "今天过得开心嘛？不开心的话找我吐槽！",
+      "记得多喝水！（偷偷说：奶茶也算半杯~）",
+      "下次见面我带小零食投喂你！想吃啥？",
+      "别太卷啦！偶尔摆烂也是充电哦~"
+    ];
+    // 马卡龙活跃色系
+    const macaronColors = [
+      "#FFD1DC", // 淡粉
+      "#B5EAD7", // 淡绿
+      "#C7CEEA", // 淡紫
+      "#FFFACD", // 淡黄
+      "#E6F7FF"  // 淡蓝
+    ];
+
+    const startContainer = document.getElementById("startContainer");
+    const startBtn = document.getElementById("startBtn");
+    const tipsContainer = document.getElementById("tipsContainer");
+    const controlBar = document.getElementById("controlBar");
+    const closeBtn = document.getElementById("closeBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    
+    let timer = null;
+    let isPaused = false;
+
+    // 生成单个马卡龙卡片
+    function createMacaronCard() {
+      const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+      const randomColor = macaronColors[Math.floor(Math.random() * macaronColors.length)];
+      
+      const card = document.createElement("div");
+      card.className = "tip-card";
+      card.style.backgroundColor = randomColor;
+      // 随机位置更分散
+      card.style.top = `${Math.random() * 75 + 8}%`;
+      card.style.left = `${Math.random() * 85 + 5}%`;
+      
+      // 提示标签
+      const tag = document.createElement("div");
+      tag.className = "tip-tag";
+      tag.textContent = "温馨提示";
+      card.appendChild(tag);
+      
+      // 文案
+      const text = document.createElement("div");
+      text.textContent = randomMsg;
+      card.appendChild(text);
+      
+      tipsContainer.appendChild(card);
+    }
+
+    // 开始生成卡片
+    function startGenerate() {
+      if (isPaused) return;
+      timer = setInterval(() => {
+        createMacaronCard();
+      }, 500); // 保持活泼速度
+    }
+
+    // 开始按钮点击事件
+    startBtn.addEventListener("click", () => {
+      startContainer.style.display = "none";
+      tipsContainer.style.display = "block";
+      controlBar.style.display = "flex";
+      startGenerate();
+    });
+
+    // 清空按钮
+    closeBtn.addEventListener("click", () => {
+      clearInterval(timer);
+      tipsContainer.innerHTML = "";
+    });
+
+    // 暂停/继续按钮
+    pauseBtn.addEventListener("click", () => {
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? "▶️ 继续" : "⏸️ 暂停";
+      clearInterval(timer);
+      if (!isPaused) startGenerate();
+    });
+  </script>
+</body>
+</html>
